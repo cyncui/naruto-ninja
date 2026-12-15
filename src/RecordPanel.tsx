@@ -6,11 +6,12 @@ import { SessionRecorder } from "./runtime/recording";
 import type { SessionInfo } from "./runtime/recording";
 import { sealGuides } from "./seal-guide";
 import { GuidedHolds } from "./runtime/guided";
+import { pickFile, SessionFile } from "./runtime/session-file";
 import "./record.css";
 
 // ?record: labelled data collection for the trained seal model
 // (docs/trained-classifier-plan.md, milestone 1). Clips are kept in memory
-// until downloaded as JSONL.
+// until downloaded or saved to a chosen file.
 const INFO_KEY = "naruto-ninja.record.v1";
 const COUNTDOWN_MS = 3000;
 const DURATIONS = [5, 10, 20];
@@ -148,8 +149,27 @@ function useRecordingSession(input: SessionInput) {
   const [unsaved, setUnsaved] = useState(false);
   const queue = useRef<string[]>([]);
 
+  const file = useRef<SessionFile | null>(null);
+  const revision = useRef(0);
+  const [saving, setSaving] = useState("");
+  const save = () => {
+    setUnsaved(true);
+    const id = ++revision.current;
+    if (!file.current || !recorder.current) return;
+    setSaving("Saving…");
+    file.current.save(recorder.current).then(
+      () => {
+        if (id !== revision.current) return;
+        setUnsaved(false);
+        setSaving("Saved locally");
+      },
+      () => {
+        if (id === revision.current) setSaving("Save failed. Download a copy.");
+      },
+    );
+  };
   const endClip = (t: number) => {
-    if (recorder.current?.endClip(t)) setUnsaved(true);
+    if (recorder.current?.endClip(t)) save();
     setVersion((v) => v + 1);
   };
   const advance = () => {
@@ -172,13 +192,30 @@ function useRecordingSession(input: SessionInput) {
     );
     return recorder.current;
   };
+  const connect = async () => {
+    if (!pickFile) return;
+    const rec =
+      recorder.current ??
+      new SessionRecorder(latest.current.info(), performance.now());
+    try {
+      const handle = await pickFile({ suggestedName: rec.fileName() });
+      if (recorder.current && recorder.current !== rec) return;
+      recorder.current = rec;
+      file.current = new SessionFile(handle);
+      setSaving("Autosave on");
+      if (rec.clips.length) save();
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError"))
+        setSaving("File unavailable. Use Download.");
+    }
+  };
   const guided = (label: string) => {
     const rec = ensureSession();
     const guide = new GuidedHolds(5);
     rec.guide = (frame, now) => {
       const count = guide.count;
       guide.update(frame, now, rec, label);
-      if (guide.count !== count) setUnsaved(true);
+      if (guide.count !== count) save();
       if (guide.count === guide.target) {
         rec.guide = undefined;
         setPhase({ kind: "idle" });
@@ -252,11 +289,14 @@ function useRecordingSession(input: SessionInput) {
   const newSession = () => {
     if (unsaved && !confirm("Discard clips that were not downloaded?")) return;
     stop();
+    revision.current++;
+    file.current = null;
+    setSaving("");
     recorder.current = null;
     setUnsaved(false);
   };
   const discardLastClip = () => {
-    if (recorder.current?.discardLastClip()) setUnsaved(true);
+    if (recorder.current?.discardLastClip()) save();
     setVersion((v) => v + 1);
   };
   return {
@@ -268,6 +308,8 @@ function useRecordingSession(input: SessionInput) {
     download,
     newSession,
     guided,
+    connect,
+    saving,
     discardLastClip,
   };
 }
@@ -285,15 +327,27 @@ function ClipActions({
   const busy = session.phase.kind !== "idle";
   return (
     <div className="record-actions">
+      {pickFile && (
+        <button
+          disabled={busy || session.saving === "Saving…"}
+          onClick={session.connect}
+        >
+          Choose autosave file
+        </button>
+      )}
       <button disabled={busy || !clips} onClick={session.discardLastClip}>
         Discard last clip
       </button>
       <button disabled={busy || !clips} onClick={session.download}>
         Download .jsonl
       </button>
-      <button disabled={busy || !started} onClick={session.newSession}>
+      <button
+        disabled={busy || !started || session.saving === "Saving…"}
+        onClick={session.newSession}
+      >
         New session
       </button>
+      {session.saving && <span className="record-foot">{session.saving}</span>}
     </div>
   );
 }
@@ -559,7 +613,7 @@ function SessionSummary({
         Saves hand landmarks, handedness and image embeddings, never video.{" "}
         {recorder.current
           ? "Session " + recorder.current.info.session
-          : "Set session details before recording."}
+          : "Set session details before choosing a file or recording."}
       </p>
     </>
   );
