@@ -454,6 +454,7 @@ export default function AppView({ model }: { model: AppModel }) {
     >
       <div
         className="full-camera"
+        role="group"
         aria-label="Camera and visual effect viewfinder"
       >
         {model.stage}
