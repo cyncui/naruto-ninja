@@ -4,6 +4,8 @@ import type { RefObject } from "react";
 import type { AppModel } from "./app-model";
 import { SessionRecorder } from "./runtime/recording";
 import type { SessionInfo } from "./runtime/recording";
+import { sealGuides } from "./seal-guide";
+import { GuidedHolds } from "./runtime/guided";
 import "./record.css";
 
 // ?record: labelled data collection for the trained seal model
@@ -15,6 +17,7 @@ const DURATIONS = [5, 10, 20];
 type Fields = Pick<SessionInfo, "person" | "place" | "lighting" | "notes">;
 type Phase =
   | { kind: "idle" }
+  | { kind: "guided"; label: string; guide: GuidedHolds; until: number }
   | { kind: "countdown" | "recording"; label: string; until: number };
 
 const placeholders: Record<keyof Fields, string> = {
@@ -29,6 +32,8 @@ const pct = (n: number, total: number) =>
 /** Recorder bar readout: clip count, countdown or time left. */
 function barState(phase: Phase, remaining: number, clips: number) {
   if (phase.kind === "idle") return `${clips} CLIPS`;
+  if (phase.kind === "guided")
+    return phase.guide.count + " / " + phase.guide.target;
   return phase.kind === "countdown"
     ? `READY ${Math.ceil(remaining / 1000)}`
     : `REC ${(remaining / 1000).toFixed(1)}S`;
@@ -52,12 +57,18 @@ function RecordCall({
       {phase.kind === "idle" ? (
         <p className="text-pretty">
           {ready
-            ? "Pick a label and record. Frames with no hands are kept."
+            ? "Guide 5 holds to repeat a seal. Lower hands between holds. Timed clips keep tracking misses."
             : "Start the camera and wait for tracking to record."}
         </p>
       ) : (
         <>
-          <span>{phase.kind === "countdown" ? "Get ready" : "Recording"}</span>
+          <span>
+            {phase.kind === "guided"
+              ? phase.guide.cue
+              : phase.kind === "countdown"
+                ? "Get ready"
+                : "Recording"}
+          </span>
           <strong>{name(phase.label)}</strong>
           <span>
             {hands}/2 hands
@@ -154,17 +165,38 @@ function useRecordingSession(input: SessionInput) {
     });
     latest.current.onLabel(next);
   };
-  const run = (labels: string[]) => {
+  const ensureSession = () => {
     recorder.current ??= new SessionRecorder(
       latest.current.info(),
       performance.now(),
     );
+    return recorder.current;
+  };
+  const guided = (label: string) => {
+    const rec = ensureSession();
+    const guide = new GuidedHolds(5);
+    rec.guide = (frame, now) => {
+      const count = guide.count;
+      guide.update(frame, now, rec, label);
+      if (guide.count !== count) setUnsaved(true);
+      if (guide.count === guide.target) {
+        rec.guide = undefined;
+        setPhase({ kind: "idle" });
+      }
+    };
+    setPhase({ kind: "guided", label, guide, until: Infinity });
+  };
+  const run = (labels: string[]) => {
+    ensureSession();
     queue.current = labels;
     advance();
   };
   const stop = () => {
     queue.current = [];
-    endClip(performance.now());
+    if (recorder.current?.guide) {
+      recorder.current.guide = undefined;
+      recorder.current.cancelClip();
+    } else endClip(performance.now());
     setPhase({ kind: "idle" });
   };
   /** Countdown over: start the clip. Clip over: save it and move on. */
@@ -192,7 +224,7 @@ function useRecordingSession(input: SessionInput) {
       step(t);
     }, 100);
     return () => clearInterval(timer);
-  });
+  }, [phase]);
   // The camera stopping ends the clip: later frames would not be tracked.
   useEffect(() => {
     if (!ready && phase.kind !== "idle") stop();
@@ -224,7 +256,7 @@ function useRecordingSession(input: SessionInput) {
     setUnsaved(false);
   };
   const discardLastClip = () => {
-    recorder.current?.discardLastClip();
+    if (recorder.current?.discardLastClip()) setUnsaved(true);
     setVersion((v) => v + 1);
   };
   return {
@@ -235,6 +267,7 @@ function useRecordingSession(input: SessionInput) {
     stop,
     download,
     newSession,
+    guided,
     discardLastClip,
   };
 }
@@ -326,7 +359,7 @@ export default function RecordPanel({
       startedAt: new Date().toISOString(),
     }),
   });
-  const { phase, queue, run, stop } = session;
+  const { phase, queue } = session;
   const update = (key: keyof Fields, value: string) => {
     const next = { ...fields, [key]: value };
     setFields(next);
@@ -340,7 +373,6 @@ export default function RecordPanel({
     return () => document.body.classList.remove("recording-mode");
   }, []);
 
-  const stats = recorder.current?.stats() ?? [];
   const remaining = timeLeft(phase, session.now);
   const options = [
     ...labels,
@@ -374,86 +406,161 @@ export default function RecordPanel({
             hands={model.handsDetected}
             queued={queue.current.length}
           />
-          <div className="record-fields">
-            {(["person", "place", "lighting", "notes"] as const).map((key) => (
-              <label key={key}>
-                <span>{key}</span>
-                <input
-                  value={fields[key]}
-                  disabled={!!recorder.current}
-                  placeholder={placeholders[key]}
-                  onChange={(e) => update(key, e.target.value)}
-                />
-              </label>
-            ))}
-          </div>
-          <div className="record-controls">
-            <label>
-              <span>Label</span>
-              <select
-                value={label}
-                disabled={phase.kind !== "idle"}
-                onChange={(e) => setLabel(e.target.value)}
-              >
-                {options.map((id) => (
-                  <option key={id} value={id}>
-                    {nameOf(id)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Length</span>
-              <select
-                value={seconds}
-                disabled={phase.kind !== "idle"}
-                onChange={(e) => setSeconds(Number(e.target.value))}
-              >
-                {DURATIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s} s
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="record-actions">
-            {phase.kind === "idle" ? (
-              <>
-                <button
-                  className="preview-button"
-                  disabled={!ready}
-                  onClick={() => run([label])}
-                >
-                  Record
-                </button>
-                <button
-                  disabled={!ready}
-                  onClick={() =>
-                    run(labels.slice(Math.max(0, labels.indexOf(label))))
-                  }
-                >
-                  Record all from here
-                </button>
-              </>
-            ) : (
-              <button className="preview-button" onClick={stop}>
-                Stop
-              </button>
-            )}
-          </div>
-          {stats.length > 0 && <RecordStats stats={stats} name={nameOf} />}
-          <ClipActions
+          {phase.kind !== "guided" && (
+            <>
+              <div className="record-fields">
+                {(["person", "place", "lighting", "notes"] as const).map(
+                  (key) => (
+                    <label key={key}>
+                      <span>{key}</span>
+                      <input
+                        value={fields[key]}
+                        disabled={!!recorder.current}
+                        placeholder={placeholders[key]}
+                        onChange={(e) => update(key, e.target.value)}
+                      />
+                    </label>
+                  ),
+                )}
+              </div>
+              <div className="record-controls">
+                <label>
+                  <span>Label</span>
+                  <select
+                    value={label}
+                    disabled={phase.kind !== "idle"}
+                    onChange={(e) => setLabel(e.target.value)}
+                  >
+                    {options.map((id) => (
+                      <option key={id} value={id}>
+                        {nameOf(id)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>Length</span>
+                  <select
+                    value={seconds}
+                    disabled={phase.kind !== "idle"}
+                    onChange={(e) => setSeconds(Number(e.target.value))}
+                  >
+                    {DURATIONS.map((s) => (
+                      <option key={s} value={s}>
+                        {s} s
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </>
+          )}
+          <CaptureControls
             session={session}
-            clips={recorder.current?.clips.length ?? 0}
-            started={!!recorder.current}
+            ready={ready}
+            label={label}
+            labels={labels}
           />
-          <p className="record-foot text-pretty">
-            Saves hand landmarks, handedness and image embeddings, never video.
-            Session details lock once the first clip is recorded.
-          </p>
+          <SessionSummary
+            session={session}
+            recorder={recorder}
+            labels={labels}
+            nameOf={nameOf}
+          />
         </div>
       )}
     </section>
+  );
+}
+
+function CaptureControls({
+  session,
+  ready,
+  label,
+  labels,
+}: {
+  session: ReturnType<typeof useRecordingSession>;
+  ready: boolean;
+  label: string;
+  labels: string[];
+}) {
+  const { phase, run, stop } = session;
+  return (
+    <div className="record-actions">
+      {phase.kind === "idle" ? (
+        <>
+          {label in sealGuides && (
+            <button disabled={!ready} onClick={() => session.guided(label)}>
+              Guide 5 holds
+            </button>
+          )}
+          <button
+            className="preview-button"
+            disabled={!ready}
+            onClick={() => run([label])}
+          >
+            Record
+          </button>
+          <button
+            disabled={!ready}
+            onClick={() =>
+              run(labels.slice(Math.max(0, labels.indexOf(label))))
+            }
+          >
+            Record all from here
+          </button>
+        </>
+      ) : (
+        <button className="preview-button" onClick={stop}>
+          Stop
+        </button>
+      )}
+    </div>
+  );
+}
+
+function SessionSummary({
+  session,
+  recorder,
+  labels,
+  nameOf,
+}: {
+  session: ReturnType<typeof useRecordingSession>;
+  recorder: SessionInput["recorder"];
+  labels: string[];
+  nameOf: (id: string) => string;
+}) {
+  if (session.phase.kind === "guided") return null;
+  const stats = recorder.current?.stats() ?? [];
+  const trainingLabels = labels.filter(
+    (id) => id in sealGuides || id.startsWith("none:"),
+  );
+  return (
+    <>
+      {stats.length > 0 && (
+        <p className="record-foot">
+          {
+            trainingLabels.filter((id) => stats.some((row) => row.label === id))
+              .length
+          }{" "}
+          / {trainingLabels.length} training labels ·{" "}
+          {stats.some((row) => row.label.startsWith("none:"))
+            ? "Includes negatives"
+            : "Add non-seal clips before training"}
+        </p>
+      )}
+      {stats.length > 0 && <RecordStats stats={stats} name={nameOf} />}
+      <ClipActions
+        session={session}
+        clips={recorder.current?.clips.length ?? 0}
+        started={!!recorder.current}
+      />
+      <p className="record-foot text-pretty">
+        Saves hand landmarks, handedness and image embeddings, never video.{" "}
+        {recorder.current
+          ? "Session " + recorder.current.info.session
+          : "Set session details before recording."}
+      </p>
+    </>
   );
 }

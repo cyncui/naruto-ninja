@@ -112,3 +112,36 @@ test("malformed sessions are rejected", () => {
     /Frame before clip/,
   );
 });
+
+test("guided holds discard tracking gaps and require release before repeating", async () => {
+  const { GuidedHolds } = await import("../src/runtime/guided.ts");
+  const guide = new GuidedHolds(2);
+  const rec = new SessionRecorder(info, 0);
+  const pose = hand(0.4).map((p, i) => ({ ...p, y: 0.6 - i * 0.01 }));
+  let now = 0;
+  function feed(n: number, visible = true) {
+    for (let i = 0; i < n; i++) {
+      guide.update(
+        { hands: visible ? [pose] : [], aspect: 1 },
+        now,
+        rec,
+        "rat",
+      );
+      now += 100;
+    }
+  }
+  feed(8);
+  now += 500;
+  feed(9);
+  assert.equal(rec.clips.length, 0);
+  feed(30);
+  assert.equal(rec.clips.length, 1);
+  feed(5, false);
+  feed(15);
+  assert.equal(rec.clips.length, 2);
+  assert.ok(
+    readSession(rec.toJSONL()).clips.every(
+      (c) => c.settled && c.frames.length === 10,
+    ),
+  );
+});

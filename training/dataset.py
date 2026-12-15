@@ -57,7 +57,7 @@ def samples(session: Session, settle_ms: int = SETTLE_MS, skip: dict | None = No
         if clip.is_sequence or clip.truth not in CLASSES:
             continue
         before = skip.get((session.info.get("session"), index), 0)
-        if clip.truth != NONE:
+        if clip.truth != NONE and not clip.settled:
             before = max(before, settle_ms)
         out += [
             Sample(session.name, index, clip.truth, frame)

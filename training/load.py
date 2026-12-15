@@ -28,6 +28,7 @@ class Clip:
     end: int | None
     frames: list[Frame]
     steps: list[str] | None = None
+    settled: bool = False
 
     @property
     def truth(self) -> str:
@@ -72,6 +73,7 @@ def read_session(text: str, path: Path | None = None) -> Session:
                 start=row["start"],
                 end=row.get("end"),
                 steps=row.get("steps"),
+                settled=row.get("settled") is True,
                 frames=[],
             )
         elif kind == "frame":
