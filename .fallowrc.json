@@ -8,6 +8,7 @@
     "scripts/training-fixtures.ts",
     "docs/data/catalogue.ts"
   ],
+  "ignoreDependencies": ["outtrue"],
   "ignorePatterns": [
     "docs/arena/candidates/**"
   ],
