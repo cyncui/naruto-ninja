@@ -62,6 +62,7 @@ export interface AppModel {
    */
   recordFocus: string | null;
   setRecordFocus(id: string | null): void;
+  trainedLabels?: string[];
   samples: Record<string, number>;
   activeEffect: boolean;
   effectName: string;
