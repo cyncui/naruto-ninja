@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { site } from "./data/site";
 import Icon from "./Icon";
 import Scramble from "./Scramble";
@@ -32,7 +33,7 @@ export default function FieldGuide({ missing = false }: { missing?: boolean }) {
         </nav>
       </header>
       <main id="main" tabIndex={-1}>
-        <div className={`guide-hero ${missing ? "guide-missing" : ""}`}>
+        <div className={clsx("guide-hero", missing ? "guide-missing" : "")}>
           <div>
             <p className="guide-kicker">
               {missing

@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useState } from "react";
 import type { RefObject } from "react";
 import type { AppModel } from "./app-model";
@@ -72,7 +73,7 @@ export default function TechniqueCatalogue({
         <div className="technique-list">
           {choices.map((t) => (
             <button
-              className={`technique-item ${t.id === model.selected.id ? "selected" : ""}`}
+              className={clsx("technique-item", t.id === model.selected.id ? "selected" : "")}
               key={t.id}
               onClick={() => {
                 model.selectTechnique(t.id);

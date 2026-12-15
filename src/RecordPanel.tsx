@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { AppModel } from "./app-model";
@@ -348,7 +349,7 @@ export default function RecordPanel({
 
   return (
     <section
-      className={`record-panel ${open ? "" : "closed"}`}
+      className={clsx("record-panel", open ? "" : "closed")}
       aria-label="Recorder"
     >
       <button
@@ -359,7 +360,7 @@ export default function RecordPanel({
         <span>
           <b lang="ja">記録</b> RECORDER
         </span>
-        <i className={`record-dot ${phase.kind}`} aria-hidden="true" />
+        <i className={clsx("record-dot", phase.kind)} aria-hidden="true" />
         <span className="record-bar-state">
           {barState(phase, remaining, recorder.current?.clips.length ?? 0)}
         </span>
