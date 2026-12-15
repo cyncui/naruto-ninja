@@ -34,7 +34,7 @@ export default function FieldGuide({ missing = false }: { missing?: boolean }) {
       <main id="main" tabIndex={-1}>
         <div className={`guide-hero ${missing ? "guide-missing" : ""}`}>
           <div>
-            <p className="guide-kicker">
+            <p className="guide-kicker text-pretty">
               {missing
                 ? "ERROR 404 / PATTERN UNKNOWN"
                 : "SECTION 00 / FIELD GUIDE"}
@@ -66,7 +66,7 @@ export default function FieldGuide({ missing = false }: { missing?: boolean }) {
                 </>
               )}
             </span>
-            <p>
+            <p className="text-pretty">
               {missing
                 ? "There’s no technique at this address. Head back to the training room and pick up where your hands left off."
                 : "A browser, your hands, and a little patience. Here’s how to get started, and what this experimental playground can actually do."}
@@ -98,11 +98,11 @@ export default function FieldGuide({ missing = false }: { missing?: boolean }) {
             <section className="privacy-chapter">
               <span className="hazard" aria-hidden="true" />
               <div>
-                <p className="privacy-tag">
+                <p className="privacy-tag text-pretty">
                   <b lang="ja">内部</b> INTERNAL · LOCAL PROCESSING
                 </p>
-                <h2>Your camera. Your device.</h2>
-                <p>
+                <h2 className="text-balance">Your camera. Your device.</h2>
+                <p className="text-pretty">
                   Camera frames and photos are never stored or uploaded.
                   Tracking runs locally. Calibration saves normalized landmark
                   vectors in this browser; Clear saved examples removes them.
@@ -119,7 +119,7 @@ export default function FieldGuide({ missing = false }: { missing?: boolean }) {
             />
             <Icon name="arrow" />
           </a>
-          <p>
+          <p className="text-pretty">
             Fan-made, experimental, and here for practice.
             <br />
             No account. No camera required for Demo.

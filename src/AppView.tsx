@@ -185,7 +185,7 @@ function Telemetry({
       <p className="hero-kanji" lang="ja">
         印契同調試験
       </p>
-      <p className="hero-statement">
+      <p className="hero-statement text-pretty">
         Hand seal <span>synchronization test</span>
       </p>
       <div className="telemetry" aria-hidden="true">
@@ -200,7 +200,7 @@ function Telemetry({
           />
           <span className="sync-unit">%</span>
         </div>
-        <p className="sync-lines">
+        <p className="sync-lines text-pretty">
           <span>
             SEALS : {pad(Math.min(model.progress, model.sequence.length))} /{" "}
             {pad(model.sequence.length)}

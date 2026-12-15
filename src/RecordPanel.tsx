@@ -49,7 +49,7 @@ function RecordCall({
   return (
     <div className="record-call" role="status" aria-live="polite">
       {phase.kind === "idle" ? (
-        <p>
+        <p className="text-pretty">
           {ready
             ? "Pick a label and record. Frames with no hands are kept."
             : "Start the camera and wait for tracking to record."}
@@ -447,7 +447,7 @@ export default function RecordPanel({
             clips={recorder.current?.clips.length ?? 0}
             started={!!recorder.current}
           />
-          <p className="record-foot">
+          <p className="record-foot text-pretty">
             Saves hand landmarks, handedness and image embeddings, never video.
             Session details lock once the first clip is recorded.
           </p>

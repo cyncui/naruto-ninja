@@ -58,13 +58,13 @@ export default function CalibrationDialog({
       </header>
       <div className="dialog-content">
         <h2 id="calibration-title">Teach your hands.</h2>
-        <p className="calibration-intro">
+        <p className="calibration-intro text-pretty">
           Recognition is personal and experimental. Hand tracking alone does not
           know Naruto signs.
         </p>
         <div className="calibration-instruction">
           <strong>3 seconds to get ready. 3 samples per pose.</strong>
-          <p>
+          <p className="text-pretty">
             Choose a seal, press capture, then make the seal in view. Hold it
             until the countdown finishes. Clasped hands often track as one hand,
             and hidden fingers are estimated. That is fine: hold the seal the
@@ -138,7 +138,7 @@ export default function CalibrationDialog({
             Reduce effect motion
           </label>
         </div>
-        <p className="calibration-foot">
+        <p className="calibration-foot text-pretty">
           Video stays on your device. Calibration saves landmark vectors here,
           never photos. Eye and marking previews need a visible face. Close this
           window to return to the camera.

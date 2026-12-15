@@ -2546,3 +2546,11 @@ details[open] > summary .toggle-icon {
   background: var(--void);
   border-block: 6px solid var(--amber);
 }
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.text-pretty {
+  text-wrap: pretty;
+}
