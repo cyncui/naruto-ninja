@@ -521,7 +521,7 @@ export default function Stage({
         position: "absolute",
         inset: 0,
         overflow: "hidden",
-        background: "#050505",
+        background: "var(--void)",
       }}
     >
       <video
