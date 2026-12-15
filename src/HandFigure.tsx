@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent, ReactElement } from "react";
 import { blend, euler, handPoints } from "./pose/hand";
@@ -123,7 +124,7 @@ export default function HandFigure({
       node: (
         <polygon
           key={`${side}-palm`}
-          className={`figure-palm ${hand[side]}`}
+          className={clsx("figure-palm", hand[side])}
           points={palmPoints.map((p) => `${p.x},${p.y}`).join(" ")}
         />
       ),
@@ -138,7 +139,7 @@ export default function HandFigure({
         node: (
           <g
             key={`${side}-${a}-${b}`}
-            className={`figure-bone ${hand[side]} ${issue ? "issue" : ""}`}
+            className={clsx("figure-bone", hand[side], issue ? "issue" : "")}
           >
             <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} strokeWidth={w} />
             <line
@@ -156,7 +157,7 @@ export default function HandFigure({
     });
     const wrist = points[0];
     tags.push(
-      <g key={`${side}-tag`} className={`figure-tag ${hand[side]}`}>
+      <g key={`${side}-tag`} className={clsx("figure-tag", hand[side])}>
         <rect x={wrist.x - 7} y={wrist.y + 6} width="14" height="14" />
         <text x={wrist.x} y={wrist.y + 13.5} textAnchor="middle">
           {side}

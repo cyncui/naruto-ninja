@@ -1,3 +1,4 @@
+import clsx from "clsx";
 // NERV-style glyphs on a 16-unit grid: square caps, mitred joins, chamfered
 // corners in place of curves.
 const paths = {
@@ -31,7 +32,7 @@ export default function Icon({
 }) {
   return (
     <svg
-      className={`icon icon-${name} ${className}`}
+      className={clsx("icon", "icon-" + name, className)}
       viewBox="0 0 16 16"
       aria-hidden="true"
       focusable="false"

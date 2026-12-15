@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { AppModel, Seal } from "./app-model";
@@ -314,7 +315,7 @@ function CameraReadout({ model, ready }: { model: AppModel; ready: boolean }) {
         </span>
       )}
       {cameraPractice && ready && (
-        <span className={`tag-${matchTone}`}>
+        <span className={"tag-" + matchTone}>
           {model.handsDetected}/2 HANDS · {matchText}
         </span>
       )}
@@ -449,7 +450,7 @@ export default function AppView({ model }: { model: AppModel }) {
     <main
       id="main"
       tabIndex={-1}
-      className={`ninja-screen ${model.cameraStatus === "live" ? "camera-live" : ""} ${nextNeedsCalibration && !deviceMessage ? "needs-calibration" : ""} ${model.mode === "arena" ? "arena-mode" : ""}`}
+      className={clsx("ninja-screen", model.cameraStatus === "live" ? "camera-live" : "", nextNeedsCalibration && !deviceMessage ? "needs-calibration" : "", model.mode === "arena" ? "arena-mode" : "")}
       data-reduced-motion={model.reducedMotion}
     >
       <div

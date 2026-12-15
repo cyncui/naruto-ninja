@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import Icon from "./Icon";
@@ -137,7 +138,7 @@ export default function FloatingPanel({
   };
   return (
     <section
-      className={`floating-panel ${collapsed ? "collapsed" : ""}`}
+      className={clsx("floating-panel", collapsed ? "collapsed" : "")}
       aria-label="Movable hand sequence"
       style={{
         left: box.x,

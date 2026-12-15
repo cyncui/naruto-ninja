@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import type { AppModel, Seal } from "./app-model";
 import FloatingPanel from "./FloatingPanel";
@@ -117,7 +118,7 @@ export default function SequencePanel({
                 : "No automatic casting"}
               {model.sequence.length > 4 && (
                 <span
-                  className={`rail-hint ${model.sequence.length > 6 ? "rail-hint-long" : ""}`}
+                  className={clsx("rail-hint", model.sequence.length > 6 ? "rail-hint-long" : "")}
                 >
                   {" "}
                   · Scroll signs <Icon name="scroll" />
@@ -176,7 +177,7 @@ function SequenceRail({ model }: { model: AppModel }) {
         <li key={`${index}-${seal.id}`}>
           <button
             onClick={() => model.inputSeal(seal.id)}
-            className={`seal-step ${index < model.progress ? "complete" : ""} ${index === model.progress ? "current" : ""} ${cameraPractice ? (calibrated(seal.id) ? "cal-ok" : "cal-missing") : ""}`}
+            className={clsx("seal-step", index < model.progress ? "complete" : "", index === model.progress ? "current" : "", cameraPractice ? (calibrated(seal.id) ? "cal-ok" : "cal-missing") : "")}
             aria-current={index === model.progress ? "step" : undefined}
             aria-label={`Practice step ${index + 1}: ${String(index + 1).padStart(2, "0")} ${glyphFor(seal.id)} ${seal.name}`}
           >

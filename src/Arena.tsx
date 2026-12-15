@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import type { AppModel } from "./app-model";
 import SealRing from "./SealRing";
@@ -341,7 +342,7 @@ function LibraryTab({ model, seals, selected, onSelect }: LibraryProps) {
         {seals.map(({ id, name }) => (
           <button
             key={id}
-            className={`arena-tile ${id === selected ? "selected" : ""}`}
+            className={clsx("arena-tile", id === selected ? "selected" : "")}
             aria-pressed={id === selected}
             onClick={() => onSelect(id)}
           >
@@ -436,7 +437,7 @@ function DrillTab({
           {seals.map(({ id, name }) => (
             <button
               key={id}
-              className={`arena-tile ${drill.stateOf(id)}`}
+              className={clsx("arena-tile", drill.stateOf(id))}
               aria-label={`Answer: ${name}`}
               onClick={() => drill.answer(id)}
             >

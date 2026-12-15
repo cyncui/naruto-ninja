@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import Icon from "./Icon";
 import type { PoseCheck } from "./pose/feedback";
 
@@ -18,7 +19,7 @@ export default function Corrections({
     <>
       <b className="caption-title">{title}</b>
       {check && (
-        <ul className={`corrections ${check.state}`}>
+        <ul className={clsx("corrections", check.state)}>
           {check.state === "ok" ? (
             <li className="ok">
               <Icon name="check" /> Pose matches the reference

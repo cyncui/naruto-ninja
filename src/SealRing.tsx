@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useEffect, useRef } from "react";
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { gsap } from "gsap";
@@ -64,7 +65,7 @@ export default function SealRing({
     : { "aria-hidden": true };
   return (
     <div
-      className={`training-seal ${charged ? "charged" : ""} ${onPick ? "pickable" : ""} ${className}`}
+      className={clsx("training-seal", charged ? "charged" : "", onPick ? "pickable" : "", className)}
       ref={root}
       data-progress={dataProgress}
       {...a11y}

@@ -1,3 +1,4 @@
+import clsx from "clsx";
 const segments: Record<string, string> = {
   a: "1.8,1.2 2.8,0.2 9.2,0.2 10.2,1.2 9.2,2.2 2.8,2.2",
   b: "10.8,1.8 11.8,2.8 11.8,9.4 10.8,10.4 9.8,9.4 9.8,2.8",
@@ -60,7 +61,7 @@ export default function SevenSegment({
   });
   return (
     <svg
-      className={`seven-segment ${className}`}
+      className={clsx("seven-segment", className)}
       viewBox={`-1 -0.5 ${x + 1} 23`}
       role="img"
       aria-label={label}
