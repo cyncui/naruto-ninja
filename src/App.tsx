@@ -527,7 +527,7 @@ function useRecognition(input: RecognitionInput) {
       );
       // Recording keeps the live readout but must not teach or advance practice.
       if (recordMode) {
-        recorder.current?.frame(frame, now);
+        recorder.current?.receive(frame, now);
         return;
       }
       const known = next ? (templatesRef.current[next]?.length ?? 0) : 0;

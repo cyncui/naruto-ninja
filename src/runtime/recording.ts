@@ -32,6 +32,7 @@ export interface Clip {
   label: string;
   /** Seal order for a full-sequence clip. */
   steps?: string[];
+  settled?: boolean;
   start: number;
   end?: number;
   frames: RecordedFrame[];
@@ -65,9 +66,26 @@ export class SessionRecorder {
     return this.done;
   }
 
-  startClip(label: string, now: number, steps?: string[]) {
+  guide?: (frame: Parameters<SessionRecorder["frame"]>[0], now: number) => void;
+
+  receive(frame: Parameters<SessionRecorder["frame"]>[0], now: number) {
+    if (this.guide) this.guide(frame, now);
+    else this.frame(frame, now);
+  }
+
+  cancelClip() {
+    this.current = null;
+  }
+
+  startClip(label: string, now: number, steps?: string[], settled = false) {
     this.endClip(now);
-    this.current = { label, steps, start: this.at(now), frames: [] };
+    this.current = {
+      label,
+      steps,
+      settled: settled || undefined,
+      start: this.at(now),
+      frames: [],
+    };
     this.lastEmbedding = undefined;
   }
 
