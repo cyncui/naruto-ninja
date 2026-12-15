@@ -170,7 +170,9 @@ function SequenceRail({ model }: { model: AppModel }) {
       ?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [model.progress, model.selected.id, model.variantId]);
   const cameraPractice = model.mode === "camera";
-  const calibrated = (id: string) => (model.samples[id] ?? 0) >= TEACH_SAMPLES;
+  const calibrated = (id: string) =>
+    model.trainedLabels?.includes(id) ??
+    (model.samples[id] ?? 0) >= TEACH_SAMPLES;
   return (
     <ol ref={sequenceRail} className="sequence-rail">
       {model.sequence.map((seal, index) => (

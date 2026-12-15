@@ -88,3 +88,53 @@ test("autosave recovers after a failed write and persists a discarded clip", asy
   await panel.getByText("Discard last clip").click();
   await expect.poll(file).not.toContain('"type":"clip"');
 });
+test("local classifier rejects invalid files then matches without calibration", async ({
+  page,
+}, info) => {
+  await camera(page);
+  await page.goto("/?trained");
+  const picker = page.getByLabel("Local seal model");
+  const load = (model: unknown) =>
+    picker.setInputFiles({
+      name: "test.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(model)),
+    });
+  await load({});
+  await expect(page.getByText(/Invalid model/)).toBeVisible();
+  const zero = (n: number) => Array(n).fill(0);
+  const layer = (n: number, m: number) => ({
+    weights: Array(m).fill(zero(n)),
+    bias: zero(m),
+  });
+  const output = layer(32, 13);
+  output.bias[2] = 12;
+  await load({
+    version: 1,
+    hybrid: false,
+    labels:
+      "rat ox tiger hare dragon snake horse ram monkey bird dog boar none".split(
+        " ",
+      ),
+    mean: zero(141),
+    scale: Array(141).fill(1),
+    layers: [layer(141, 64), layer(64, 32), output],
+    p: 0.9,
+    m: 0.5,
+  });
+  await expect(page.getByText("Geometry model active")).toBeVisible();
+  await page.getByRole("button", { name: /Start camera/ }).click();
+  await expect(page.locator(".camera-readout")).toContainText("MATCH · TIGER");
+  await page.setViewportSize({ width: 375, height: 760 });
+  await expect(
+    page
+      .getByRole("region", { name: "Experimental classifier" })
+      .getByRole("status"),
+  ).toHaveText(/Tiger/i);
+  await page.screenshot({ path: info.outputPath("model.png") });
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("naruto-ninja.calibration.v1"),
+    ),
+  ).toBeNull();
+});

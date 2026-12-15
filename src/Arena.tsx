@@ -253,6 +253,7 @@ function liveIssues(model: AppModel) {
 }
 
 const calibrated = (model: AppModel, id: string) =>
+  model.trainedLabels?.includes(id) ??
   (model.samples[id] ?? 0) >= TEACH_SAMPLES;
 
 interface LibraryProps {
@@ -364,9 +365,13 @@ function LibraryTab({ model, seals, selected, onSelect }: LibraryProps) {
         </b>
         <p>{sealGuides[selected].how}</p>
         <small>
-          {calibrated(model, selected)
-            ? `Taught for the camera · ${model.samples[selected]} samples`
-            : "Not taught for the camera yet. Practise it in Camera mode to teach it hands-free."}
+          {model.trainedLabels
+            ? model.trainedLabels.includes(selected)
+              ? "Included in local model"
+              : "Outside local model"
+            : calibrated(model, selected)
+              ? `Taught for the camera · ${model.samples[selected]} samples`
+              : "Not taught for the camera yet. Practise it in Camera mode to teach it hands-free."}
         </small>
       </div>
     </>

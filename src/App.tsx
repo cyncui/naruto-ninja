@@ -29,6 +29,8 @@ import Stage, { effectFor } from "./runtime/Stage";
 import { sealGuides } from "./seal-guide";
 import { checkPose, samePoseCheck } from "./pose/feedback";
 import type { PoseCheck } from "./pose/feedback";
+import ModelPicker from "./ModelPicker";
+import { infer, type Network } from "./runtime/trained";
 import RecordPanel from "./RecordPanel";
 import { NONE_LABELS } from "./runtime/recording";
 import type { SessionRecorder } from "./runtime/recording";
@@ -90,6 +92,8 @@ function readMatcher(): Matcher {
 }
 // ?record shows the data-collection panel. Not remembered between visits.
 const recordMode = new URLSearchParams(location.search).has("record");
+const trainedMode =
+  !recordMode && new URLSearchParams(location.search).has("trained");
 const recordLabels = [
   ...seals.filter((seal) => staticSeals.has(seal.id)).map((seal) => seal.id),
   ...NONE_LABELS,
@@ -138,10 +142,14 @@ const diagnoseFrame = (
   matcher: Matcher,
   frame: TrackingFrame,
   templates: Templates,
-) =>
-  matcher === "image"
+  network: Network | null,
+): Diagnosis => {
+  if (network) return infer(network, frame);
+  if (trainedMode) return { reason: "no-model" };
+  return matcher === "image"
     ? diagnoseEmbedding(frame.embedding, templates)
     : diagnose(frame.hands, frame.aspect, templates);
+};
 
 const frameVector = (matcher: Matcher, frame: TrackingFrame) =>
   matcher === "image" ? frame.embedding : features(frame.hands, frame.aspect);
@@ -394,6 +402,7 @@ function usePractice(
 
 /** Refs and callbacks the frame pipeline shares with the rest of the app. */
 interface RecognitionInput {
+  network: Network | null;
   matcher: Matcher;
   templatesRef: RefObject<Templates>;
   progressRef: RefObject<number>;
@@ -504,7 +513,12 @@ function useRecognition(input: RecognitionInput) {
       frameAt.current = performance.now();
       setHandsDetected(frame.hands.length);
       setCrop(frame.crop);
-      const diagnosis = diagnoseFrame(matcher, frame, templatesRef.current);
+      const diagnosis = diagnoseFrame(
+        matcher,
+        frame,
+        templatesRef.current,
+        latest.current.network,
+      );
       setMatch((previous) =>
         sameDiagnosis(previous, diagnosis) ? previous : diagnosis,
       );
@@ -533,6 +547,7 @@ function useRecognition(input: RecognitionInput) {
       const known = next ? (templatesRef.current[next]?.length ?? 0) : 0;
       teachingRef.current =
         mode === "camera" &&
+        !trainedMode &&
         needsTeaching(next, known) &&
         !capturing.current &&
         !calibrationOpen.current;
@@ -695,7 +710,10 @@ export default function App() {
   const { selected, variant, sequence, effect } = technique;
   const arena = useArenaBridge();
   const record = useRecordFocus();
-  const [matcher] = useState(readMatcher);
+  const [network, setNetwork] = useState<Network | null>(null);
+  const [matcher] = useState<Matcher>(() =>
+    trainedMode ? "landmarks" : readMatcher(),
+  );
   const teachingRef = useRef(false);
   const calibrationOpen = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -741,6 +759,7 @@ export default function App() {
     match,
     poseCheck,
   } = useRecognition({
+    network,
     matcher,
     templatesRef,
     progressRef,
@@ -764,7 +783,7 @@ export default function App() {
     videoRef,
     onFrame,
     activeEffect && faceEffects.has(effect.type),
-    matcher === "image" || recordMode,
+    matcher === "image" || recordMode || !!network?.hybrid,
   );
 
   const model: AppModel = {
@@ -804,9 +823,15 @@ export default function App() {
     setCalibrationOpen: (open: boolean) => {
       calibrationOpen.current = open;
     },
-    samples: Object.fromEntries(
-      Object.entries(templates).map(([id, examples]) => [id, examples.length]),
-    ),
+    trainedLabels: trainedMode ? (network?.labels ?? []) : undefined,
+    samples: trainedMode
+      ? {}
+      : Object.fromEntries(
+          Object.entries(templates).map(([id, examples]) => [
+            id,
+            examples.length,
+          ]),
+        ),
     activeEffect,
     effectName: effect.name,
     mirrored,
@@ -838,6 +863,15 @@ export default function App() {
   return (
     <>
       <AppView model={model} />
+      {trainedMode && (
+        <ModelPicker
+          model={model}
+          onLoad={(value) => {
+            stable.current = new StableSeal();
+            setNetwork(value);
+          }}
+        />
+      )}
       {recordMode && (
         <RecordPanel
           model={model}

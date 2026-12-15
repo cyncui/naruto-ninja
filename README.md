@@ -11,6 +11,8 @@ npm ci
 npm run dev
 ```
 
+For guided capture, held-out evaluation and local browser inference, see [train a local seal classifier](training/README.md).
+
 Open the local URL printed by Vite. Start in Demo to practice without permission. Choose Camera and start it to enable local hand tracking. HTTPS is required when hosting beyond localhost. No account, API key or backend is needed.
 
 ```sh

@@ -33,13 +33,22 @@ export function features(hands: Point[][], aspect: number): number[] | null {
 export const MATCH_LIMIT = 0.16;
 const MATCH_MARGIN = 0.035;
 export type Diagnosis =
-  | { reason: "no-hands" | "too-small" | "uncalibrated" }
+  | {
+      reason:
+        | "no-hands"
+        | "too-small"
+        | "uncalibrated"
+        | "no-model"
+        | "no-image"
+        | "rejected";
+    }
   | { reason: "hand-count"; hands: number }
   | {
       reason: "no-match" | "ambiguous" | "match";
       best: string;
       distance: number;
       runnerUp?: string;
+      trained?: boolean;
     };
 
 // Seals with at least three samples, nearest first. A pose is only compared

@@ -22,6 +22,9 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const poseIssues = {
   "no-hands": ["warn", "NO HANDS IN FRAME"],
   "too-small": ["warn", "HANDS TOO SMALL · MOVE CLOSER"],
+  "no-model": ["warn", "LOAD A LOCAL MODEL"],
+  "no-image": ["warn", "WAITING FOR IMAGE FEATURES"],
+  rejected: ["warn", "NO CONFIDENT SEAL"],
   uncalibrated: ["alert", "NO SEALS CALIBRATED"],
 } as const;
 function describeMatch(
@@ -36,6 +39,11 @@ function describeMatch(
     ];
   if (!("best" in match)) return poseIssues[match.reason];
   const best = name(match.best).toUpperCase();
+  if (match.trained)
+    return [
+      "ok",
+      "MATCH · " + best + " · " + Math.round((1 - match.distance) * 100) + "%",
+    ];
   const distance = match.distance.toFixed(2);
   if (match.reason === "no-match")
     return ["warn", `NO MATCH · NEAREST ${best} ${distance} > ${limit}`];
@@ -116,6 +124,7 @@ function teachingText(model: AppModel, ready: boolean, seal: Seal) {
 }
 
 const calibrated = (model: AppModel, id: string) =>
+  model.trainedLabels?.includes(id) ??
   (model.samples[id] ?? 0) >= TEACH_SAMPLES;
 
 function Masthead({ model }: { model: AppModel }) {
@@ -416,6 +425,7 @@ function ControlDock({
       </button>
       <button
         className="settings-button"
+        disabled={!!model.trainedLabels}
         aria-label="Calibration"
         onClick={openCalibration}
       >
@@ -438,6 +448,7 @@ export default function AppView({ model }: { model: AppModel }) {
   const nextNeedsCalibration =
     model.mode === "camera" &&
     !!currentSeal &&
+    !model.trainedLabels &&
     !calibrated(model, currentSeal.id);
   const deviceMessage = deviceBusy(model);
   const openCalibration = () => {
