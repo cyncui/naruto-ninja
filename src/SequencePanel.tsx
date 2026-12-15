@@ -206,7 +206,7 @@ function NoSequence({ kind }: { kind: string }) {
           ? "No hand seals reported."
           : "The hand-sign sequence is unresolved."}
       </strong>
-      <p>Effect preview is available below.</p>
+      <p className="text-pretty">Effect preview is available below.</p>
     </div>
   );
 }
@@ -269,11 +269,11 @@ function SourceNotes({
         {variant.notes.map((note, i) => (
           <p key={i}>{note.replace(/[—–]/g, ", ")}</p>
         ))}
-        <p>
+        <p className="text-pretty">
           Click numbered signs to rehearse. Repeated signs are separate steps.
           Effect preview is a simulation, independent of completing practice.
         </p>
-        <p>
+        <p className="text-pretty">
           The 3D hand models are simplified reference poses estimated from the{" "}
           <a href={sealGuideSource} target="_blank" rel="noopener noreferrer">
             <Scramble text="databook seal chart" /> <Icon name="arrow" />

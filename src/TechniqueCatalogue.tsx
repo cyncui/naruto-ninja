@@ -91,7 +91,7 @@ export default function TechniqueCatalogue({
             </button>
           ))}
           {!choices.length && (
-            <p>No matching techniques. Try a different search.</p>
+            <p className="text-pretty">No matching techniques. Try a different search.</p>
           )}
         </div>
       </div>
