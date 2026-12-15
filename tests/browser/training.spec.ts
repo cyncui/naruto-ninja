@@ -51,3 +51,40 @@ test("guided recording waits for release and saves a settled clip", async ({
     .split("\n");
   expect(JSON.parse(lines[1])).toMatchObject({ label: "tiger", settled: true });
 });
+
+test("autosave recovers after a failed write and persists a discarded clip", async ({
+  page,
+}) => {
+  await camera(page);
+  await page.addInitScript(() => {
+    let failed = false;
+    Object.defineProperty(window, "showSaveFilePicker", {
+      value: async () => ({
+        createWritable: async () => {
+          if (!failed) {
+            failed = true;
+            throw new Error("unavailable");
+          }
+          return {
+            write: async (data: string) => sessionStorage.setItem("file", data),
+            close: async () => {},
+          };
+        },
+      }),
+    });
+  });
+  await page.goto("/?record");
+  const panel = page.getByRole("region", { name: "Recorder" });
+  await panel.getByText("Choose autosave file").click();
+  await page.getByRole("button", { name: /Start camera/ }).click();
+  await panel.getByText("Guide 5 holds", { exact: true }).click();
+  await expect(panel).toContainText("Lower hands out of view");
+  await panel.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(panel).toContainText("Save failed");
+  await panel.getByText("Choose autosave file").click();
+  await expect(panel).toContainText("Saved locally");
+  const file = () => page.evaluate(() => sessionStorage.getItem("file"));
+  expect(await file()).toContain('"type":"clip"');
+  await panel.getByText("Discard last clip").click();
+  await expect.poll(file).not.toContain('"type":"clip"');
+});
